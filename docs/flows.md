@@ -69,11 +69,13 @@ Complaints never enter this flow. They go to Flow 2.
 Built as a Power Automate cloud flow in the same solution as Flow 3, which it calls as
 a child flow. It replies to its caller in the first step. A topic outside the list
 becomes `other`. The backup approval runs only when the first approval has no answer
-and the requester is not the manager.
+and the requester is not the manager. The sending-failure notice and log row run on a
+parallel branch when the client email fails or times out.
 
-Approval timeouts are set to 2 minutes for testing. The design value is 1 day.
+Approval timeouts were 2 minutes during testing and were then set to the design value
+of 1 day.
 
-Tested by manual runs on 2026-11-27 and 2026-11-28:
+Tested by manual runs from 2026-11-27 to 2026-11-29:
 
 | Test | Result |
 | --- | --- |
@@ -83,9 +85,15 @@ Tested by manual runs on 2026-11-27 and 2026-11-28:
 | First approval unanswered, backup approves | Email sent, requester told, row `approved`, 8 minutes |
 | Manager's own request unanswered | One approval, to the Compliance officer; no client email; row `timed out` |
 | Neither approver answers | Row `timed out`, 0 minutes |
+| Approved, recipient temporarily set to an invalid address | No client email, requester told, row `failed` and `send failed`, 0 minutes; run marked failed |
+| Approved, after restoring the recipient | Email sent, requester told, row `approved`, 8 minutes |
 
-Not yet built: the notice and log row when an approved email fails to send. Not yet
-tested: calls from the agent and the 1-day timeouts.
+Not yet tested: calls from the agent and the 1-day timeouts.
+
+Observed on 2026-11-29: the email for a first approval arrived after its 2-minute
+timeout, once the backup approval had already been answered. An email for an expired
+request can look as if it still needs an answer; the approver role line helps tell the
+two requests apart.
 
 Known limitations:
 
