@@ -1,8 +1,8 @@
 # Flow Designs
 
-> Juniper Ridge Financial is a fictional firm. Flows 1 and 3 have been built and tested
-> by manual runs, except for the parts listed as not built or not tested. Flow 2 is an
-> untested design.
+> Juniper Ridge Financial is a fictional firm. All three flows have been built and
+> tested by manual runs, except for the parts listed as not tested. No agent calls them
+> yet.
 
 ## Shared rules
 
@@ -133,6 +133,31 @@ message to the recipient but not in the log.
 `outcome` is `escalated` and `minutes_saved` is 3. If sending fails, `outcome` is
 `failed` and `minutes_saved` is 0.
 
+### Build and test results
+
+Built as a Power Automate cloud flow in the same solution, calling Flow 3 as a child
+flow. The inputs are copied into separate steps first, so that a trigger change affects
+only those steps. One path handles both results: it records whether the email step
+succeeded, replies to the caller, then logs the request.
+
+Tested by manual runs on 2026-11-30:
+
+| Test | Result |
+| --- | --- |
+| Process question | Email addressed to the Operations lead, reply `Sent to the Operations lead.`, row `escalated`, 3 minutes |
+| Complaint | Compliance officer, marked same business day, row `escalated`, 3 minutes |
+| Recipient temporarily set to an invalid address | No email, reply asked the requester to contact the recipient directly, row `failed`, 0 minutes |
+| Unknown escalation type and topic | Compliance officer with no same-day mark, topic logged as `other`, row `escalated`, 3 minutes |
+
+Not yet tested: calls from the agent and the timeout path.
+
+Known limitations:
+
+- The question text is placed in the email as received, so personal details typed by a
+  requester would reach the recipient.
+- An unknown escalation type appears in the email subject as entered.
+- The flow's run history keeps the original inputs.
+
 ## Flow 3: Request logging
 
 **Trigger:** called by Flow 1 and Flow 2, and by the agent after a policy answer, a
@@ -173,8 +198,8 @@ Tested by manual runs on 2026-11-27:
 | Workbook deleted, then run | Alert email received with the request ID |
 | Successful run after adding the alert | Row added and alert skipped |
 
-Calls from Flow 1 have since added rows successfully. Not yet tested: calls from the
-agent, retry behaviour and the timeout path.
+Calls from Flows 1 and 2 have since added rows successfully. Not yet tested: calls
+from the agent, retry behaviour and the timeout path.
 
 Known limitation: replaced values are kept out of the log, but the flow's run history
 still shows the original inputs.
@@ -218,6 +243,12 @@ estimates, not measurements.
 | Compare requests made with rows added | Counts match | R11 |
 
 ## To confirm in trial week 1
+
+Microsoft's documentation, checked on 2026-11-30, says an agent can use a flow only if
+it has the
+[When an agent calls the flow trigger and a Respond to the agent action](https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-modify-use-with-agent).
+Flows 1 and 2 use a manual trigger, so they need this change. Its cost and
+availability for the build account are not yet confirmed.
 
 1. Whether to build these as agent flows or Power Automate cloud flows, and what each
    costs under the trial.
