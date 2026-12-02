@@ -1,8 +1,8 @@
 # Flow Designs
 
 > Juniper Ridge Financial is a fictional firm. All three flows have been built and
-> tested by manual runs, except for the parts listed as not tested. No agent calls them
-> yet.
+> tested by manual runs, except for the parts listed as not tested. The agent has called
+> Flow 2 in the test chat, which also reached Flow 3. It has not called Flow 1 yet.
 
 ## Shared rules
 
@@ -149,7 +149,12 @@ Tested by manual runs on 2026-11-30:
 | Recipient temporarily set to an invalid address | No email, reply asked the requester to contact the recipient directly, row `failed`, 0 minutes |
 | Unknown escalation type and topic | Compliance officer with no same-day mark, topic logged as `other`, row `escalated`, 3 minutes |
 
-Not yet tested: calls from the agent and the timeout path.
+Called from the agent on 2026-12-02 through a wrapper flow (see the integration notes
+below), using a complaint from the Client Service role. The agent replied "Sent to the
+Compliance officer.", the email arrived with the subject marked same business day, and
+one row was added: `escalated`, `not required`, 3 minutes.
+
+Not yet tested: the timeout path.
 
 Known limitations:
 
@@ -198,8 +203,9 @@ Tested by manual runs on 2026-11-27:
 | Workbook deleted, then run | Alert email received with the request ID |
 | Successful run after adding the alert | Row added and alert skipped |
 
-Calls from Flows 1 and 2 have since added rows successfully. Not yet tested: calls
-from the agent, retry behaviour and the timeout path.
+Calls from Flows 1 and 2 have since added rows successfully, including a call that
+started from the agent through Flow 2. Not yet tested: direct calls from the agent,
+retry behaviour and the timeout path.
 
 Known limitation: replaced values are kept out of the log, but the flow's run history
 still shows the original inputs.
@@ -242,18 +248,37 @@ estimates, not measurements.
 | Enter synthetic personal details | None appear in the log | R16 |
 | Compare requests made with rows added | Counts match | R11 |
 
-## To confirm in trial week 1
+## Integration notes
 
-Microsoft's documentation, checked on 2026-11-30, says an agent can use a flow only if
-it has the
-[When an agent calls the flow trigger and a Respond to the agent action](https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-modify-use-with-agent).
-Flows 1 and 2 use a manual trigger, so they need this change. Its cost and
-availability for the build account are not yet confirmed.
+Findings from connecting the agent to the flows, 2026-12-01 to 2026-12-02. No paid
+feature was used.
 
-1. Whether to build these as agent flows or Power Automate cloud flows, and what each
-   costs under the trial.
-2. How the flows reply early to the agent while an approval is waiting.
-3. How Flow 1 and Flow 2 call Flow 3.
-4. Whether the agent calls the logging flow reliably after every policy answer.
-5. How approval timeouts are configured and handled.
-6. What run history and chat transcripts store, and for how long.
+- The agent is a classic Copilot Studio agent in a Teams environment. The build
+  account's default environment does not include standard agents, and the new agent
+  type does not accept Power Automate cloud flows.
+- An agent can only use flows in its own environment. The solution was exported
+  unmanaged from the default environment and imported into the Teams environment, where
+  its contents joined that environment's default solution. The three flows arrived
+  switched on, and the Excel and Outlook connections worked without changes.
+- Microsoft's documentation says an agent can use a flow only if it has the
+  [When an agent calls the flow trigger and a Respond to the agent action](https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-modify-use-with-agent).
+  This environment names them "When Copilot Studio calls a flow" and "Return value(s)
+  to Power Virtual Agents".
+- Flows 1 and 2 keep their manual trigger. A small wrapper flow with the agent trigger
+  runs the tested flow as a child flow and returns its `message`. The wrapper for Flow 2
+  is built and tested. The wrapper for Flow 1 is not built.
+- A wrapper can only call a child flow whose run-only connections use the owner's
+  connection. Flows 2 and 3 were changed to this setting. Flow 1 has not been changed.
+- The built-in Escalate system topic answered "Talk to a person" before the custom
+  topic, so it was switched off.
+- A multiple-choice question adds one empty condition branch per option. Choice
+  variables are converted with `Text(...)` before they are passed to a flow's text
+  inputs.
+
+Still to confirm:
+
+1. Whether Flow 1 replies early to the agent while an approval is waiting, when called
+   through a wrapper.
+2. Whether the agent calls the logging flow reliably after every policy answer.
+3. How approval timeouts are handled when the flow is called from the agent.
+4. What run history and chat transcripts store, and for how long.
